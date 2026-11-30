@@ -44,7 +44,8 @@ window.GD = {
     { "name": "niwa", "creator": "Teno", "id": 87425029, "difficulty": "extreme demon", "gddl": 20.81, "enjoyment": 7.54, "runs": ["79-100"], "showcase": "Ze3c5kRvBLU" }
   ],
   "goals": [
-    { "name": "Wild Rose", "creator": "Galaxxyss", "id": 83676299, "difficulty": "extreme demon", "gddl": 25.88, "enjoyment": 7.11, "showcase": "eHarNuu-m2I" },
+    { "name": "Wasureta", "creator": "HelpegasuS", "id": 64658786, "difficulty": "extreme demon", "gddl": 30.50, "enjoyment": 7.32, "showcase": "ipZl9Kvckc4" },
+    { "name": "Wild Roses", "creator": "cherryteam", "id": 145494348, "showcase": "scgRvNP_OBM", "note": "not rated yet" },
     { "name": "RUST", "creator": "neigefeu", "id": 71912451, "difficulty": "extreme demon", "gddl": 32.98, "enjoyment": 7.29, "showcase": "q25Y6Ix6VWw" },
     { "name": "Sunset Sandstorm", "creator": "crohn44", "id": 55547703, "difficulty": "extreme demon", "gddl": 29.75, "enjoyment": 7.47, "showcase": "5ary4apA0WA" },
     { "name": "Tenth Circle", "creator": "DeniPol", "id": 62592746, "difficulty": "extreme demon", "gddl": 24.86, "enjoyment": 6.30, "showcase": "bQAO5z4sYRw" },

@@ -47,7 +47,10 @@
     return rb - ra;
   });
   const comps = byRating(G.completions);
-  const goals = byRating(G.goals).reverse();
+  const goals = (() => {
+    const r = byRating(G.goals), rated = l => !isNaN(parseFloat(l.gddl));
+    return r.filter(rated).reverse().concat(r.filter(l => !rated(l)));
+  })();
   const hardest = comps[0];
   const recent = G.recent ? comps.find(c => c.name === G.recent) : null;
   const grind = G.grinding && G.grinding.name ? G.grinding : null;
@@ -179,7 +182,7 @@
       ${goals.length ? `<div class="goals">${goals.map(l => `
         <div class="goal">
           <div class="goal-img">${thumb(l)}${l.showcase ? `<button class="goal-play" type="button" data-video="${esc(l.showcase)}" data-title="${esc(l.name)}" aria-label="watch ${esc(l.name)} showcase">▶</button>` : ""}</div>
-          <div class="goal-txt"><b>${esc(l.name)}</b>${by(l)}<span class="meta-row">${tier(l)}</span></div>
+          <div class="goal-txt"><b>${esc(l.name)}</b>${by(l)}<span class="meta-row">${tier(l) || `<span class="diff">${esc(l.note || "no gddl rating")}</span>`}</span></div>
         </div>`).join("")}</div>`
       : empty("no goals yet")}
     </section>
