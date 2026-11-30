@@ -4,6 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>lilyreta</title>
+  <meta name="description" content="lilyreta · 1i1yx">
+  <meta name="theme-color" content="#c99ae0">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="lilyreta">
+  <meta property="og:title" content="lilyreta">
+  <meta property="og:description" content="lilyreta · 1i1yx">
+  <meta property="og:url" content="https://1i1yx.github.io/lilyreta/">
+  <meta property="og:image" content="https://1i1yx.github.io/lilyreta/img/pfp.jpg">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="img/pfp.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,12 +41,17 @@
       <a href="index.html" aria-current="page">home</a>
       <a href="blog/index.html">blog</a>
       <a href="projects.html">projects</a>
+      <a href="favourites.html">favourites</a>
       <a href="gd.html">gd tracker</a>
     </nav>
   </header>
 
   <div class="cols">
     <aside class="side">
+      <section class="card" id="discord" hidden>
+        <h2>discord</h2>
+        <div class="dc"></div>
+      </section>
       <section class="card">
         <h2>find me</h2>
         <ul class="links">
@@ -71,6 +85,11 @@
       </section>
 
       <section class="card">
+        <h2>changelog<a class="more" href="changelog.html">all changes →</a></h2>
+        <ul class="changes" data-changelog="4"></ul>
+      </section>
+
+      <section class="card">
         <h2>88x31 &amp; webrings</h2>
         <div class="wall" data-wall></div>
         <div class="rings">
@@ -90,9 +109,11 @@
   </footer>
 </div>
 
+<script src="data/site.js"></script>
 <script src="data/posts.js"></script>
 <script src="data/projects.js"></script>
 <script src="data/buttons.js"></script>
+<script src="data/changelog.js"></script>
 <script src="data/gd.js"></script>
 <script src="js/site.js"></script>
 <script src="js/gd.js"></script>

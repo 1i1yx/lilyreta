@@ -83,4 +83,59 @@
     for (let i = btns.length; i < slots; i++) html += `<span class="slot">88x31</span>`;
     el.innerHTML = html;
   });
+
+  /* favourites */
+  document.querySelectorAll("[data-favs]").forEach(el => {
+    const list = ((window.FAVOURITES || {})[el.dataset.favs]) || [];
+    if (!list.length) { el.outerHTML = `<p class="empty">nothing here yet</p>`; return; }
+    el.innerHTML = list.map(f => {
+      const inner = `<span class="cover"><span class="cover-fallback">${esc(f.name)}</span>${f.img ? `<img src="${esc(url(f.img))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
+        <span class="fav-name">${esc(f.name)}${f.note ? ` <small>${esc(f.note)}</small>` : ""}</span>`;
+      return f.url ? `<a class="fav" href="${esc(url(f.url))}">${inner}</a>` : `<div class="fav">${inner}</div>`;
+    }).join("");
+  });
+
+  /* changelog */
+  document.querySelectorAll("[data-changelog]").forEach(el => {
+    const list = window.CHANGELOG || [];
+    const limit = +el.dataset.changelog || list.length;
+    if (!list.length) { el.outerHTML = `<p class="empty">nothing yet</p>`; return; }
+    el.innerHTML = list.slice(0, limit).map(c =>
+      `<li><time datetime="${esc(c.date)}">${esc(c.date)}</time><span>${esc(c.text)}</span></li>`).join("");
+  });
+
+  /* live discord status via lanyard (https://github.com/Phineas/lanyard) */
+  const did = (window.SITE || {}).discordId;
+  const dcard = $("#discord");
+  if (did && dcard) {
+    const STATUS = { online: "online", idle: "idle", dnd: "do not disturb", offline: "offline" };
+    const ago = ms => { const s = Math.max(0, (Date.now() - ms) / 1000 | 0); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0; return h ? `${h}h ${m}m` : `${m}m`; };
+    const assetUrl = (a, img) => {
+      if (!img) return "";
+      if (img.startsWith("mp:external/")) return "https://media.discordapp.net/external/" + img.slice(12);
+      if (img.startsWith("spotify:")) return "https://i.scdn.co/image/" + img.slice(8);
+      return `https://cdn.discordapp.com/app-assets/${a.application_id}/${img}.png`;
+    };
+    const paint = d => {
+      const st = d.discord_status || "offline";
+      document.querySelectorAll(".pfp").forEach(p => { p.dataset.status = st; p.title = "discord: " + STATUS[st]; });
+      const custom = (d.activities || []).find(a => a.type === 4);
+      const games = (d.activities || []).filter(a => a.type === 0);
+      let h = `<div class="dc-status"><i class="dot ${st}"></i>${STATUS[st] || st}</div>`;
+      if (custom && (custom.state || custom.emoji)) h += `<p class="dc-custom">${custom.emoji && !custom.emoji.id ? esc(custom.emoji.name) + " " : ""}${esc(custom.state || "")}</p>`;
+      if (d.listening_to_spotify && d.spotify) {
+        const s = d.spotify;
+        h += `<div class="dc-act">${s.album_art_url ? `<img src="${esc(s.album_art_url)}" alt="">` : ""}<div><span class="k">listening to spotify</span><b>${esc(s.song)}</b><span>${esc(s.artist)}</span></div></div>`;
+      }
+      games.forEach(a => {
+        const img = a.assets && assetUrl(a, a.assets.large_image);
+        h += `<div class="dc-act">${img ? `<img src="${esc(img)}" alt="" onerror="this.remove()">` : ""}<div><span class="k">playing</span><b>${esc(a.name)}</b>${a.details ? `<span>${esc(a.details)}</span>` : ""}${a.state ? `<span>${esc(a.state)}</span>` : ""}${a.timestamps && a.timestamps.start ? `<span class="k">for ${ago(a.timestamps.start)}</span>` : ""}</div></div>`;
+      });
+      dcard.querySelector(".dc").innerHTML = h;
+      dcard.hidden = false;
+    };
+    const load = () => fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(did)}`)
+      .then(r => r.json()).then(j => { if (j.success) paint(j.data); }).catch(() => {});
+    load(); setInterval(load, 30000);
+  }
 })();

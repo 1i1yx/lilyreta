@@ -100,6 +100,13 @@
     </section>
 
     <section class="box">
+      <h2 class="tab">goals</h2>
+      <p class="hint">levels you want to beat. shown easiest first (by gddl rating).</p>
+      <div id="goals"></div>
+      <button class="chip" data-add="goals">+ add goal</button>
+    </section>
+
+    <section class="box">
       <h2 class="tab">save</h2>
       <div class="actions">
         <button class="chip" id="dl">download gd.js</button>
@@ -120,7 +127,7 @@
   const fresh = () => JSON.parse(JSON.stringify(window.GD || { username: "flvtter", stats: {}, completions: [], grinding: null, progress: [] }));
   let D;
   try { D = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { D = fresh(); }
-  D.stats = D.stats || {}; D.completions = D.completions || []; D.progress = D.progress || [];
+  D.stats = D.stats || {}; D.completions = D.completions || []; D.progress = D.progress || []; D.goals = D.goals || [];
 
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -149,10 +156,10 @@
     field("difficulty", "difficulty", l.difficulty),
     field("gddl rating (e.g. 17.85)", "gddl", l.gddl, "number"),
     field("gddl enjoyment", "enjoyment", l.enjoyment, "number"),
-    ...(kind === "completions" ? [
+    field("showcase youtube id (after watch?v=)", "showcase", l.showcase),
+    ...(kind === "goals" ? [] : kind === "completions" ? [
       field("date beaten", "date", l.date, "date"),
       field("attempts", "attempts", l.attempts),
-      field("video link", "video", l.video, "url"),
       field("note", "note", l.note, "text", "wide"),
     ] : [
       field("best % from 0", "best", l.best, "number"),
@@ -191,15 +198,18 @@
       mount.append(div);
     });
   };
-  const comps = document.getElementById("comps"), prog = document.getElementById("prog");
+  const comps = document.getElementById("comps"), prog = document.getElementById("prog"), goalsEl = document.getElementById("goals");
+  const mounts = { completions: comps, progress: prog, goals: goalsEl };
   const names = () => { document.getElementById("compNames").innerHTML = D.completions.map(c => `<option value="${esc(c.name)}">`).join(""); };
-  list("completions", comps); list("progress", prog); names();
+  list("completions", comps); list("progress", prog); list("goals", goalsEl); names();
   comps.addEventListener("input", names);
   document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
     const kind = b.dataset.add;
-    D[kind].push(kind === "completions" ? { name: "", creator: "", id: "", difficulty: "", date: today(), attempts: "", video: "", note: "" }
-                                        : { name: "", creator: "", id: "", difficulty: "", best: "", runs: [], attempts: "" });
-    save(); list(kind, kind === "completions" ? comps : prog);
+    const base = { name: "", creator: "", id: "", difficulty: "", gddl: "", enjoyment: "", showcase: "" };
+    D[kind].push(kind === "completions" ? { ...base, date: today(), attempts: "", note: "" }
+               : kind === "goals" ? base
+               : { ...base, best: "", runs: [], attempts: "" });
+    save(); list(kind, mounts[kind]);
   }));
 
   /* grinding */
@@ -212,7 +222,7 @@
     bind(g, D.grinding);
     g.querySelector("#beat").addEventListener("click", () => {
       const l = D.grinding;
-      D.completions.unshift({ name: l.name, creator: l.creator, id: l.id, difficulty: l.difficulty, gddl: l.gddl, enjoyment: l.enjoyment, date: today(), attempts: l.attempts, video: "", note: l.note || "" });
+      D.completions.unshift({ name: l.name, creator: l.creator, id: l.id, difficulty: l.difficulty, gddl: l.gddl, enjoyment: l.enjoyment, showcase: l.showcase, date: today(), attempts: l.attempts, video: "", note: l.note || "" });
       D.recent = l.name;
       const r = document.querySelector('[data-k="recent"]'); if (r) r.value = l.name;
       D.grinding = null; save(); drawGrind(); list("completions", comps); names();
@@ -229,7 +239,7 @@
   const output = () => {
     D.updated = today();
     const clean = l => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== "" && !(Array.isArray(v) && !v.length)));
-    const out = { ...D, completions: D.completions.map(clean), progress: D.progress.map(clean), grinding: D.grinding ? clean(D.grinding) : null };
+    const out = { ...D, completions: D.completions.map(clean), progress: D.progress.map(clean), goals: D.goals.map(clean), grinding: D.grinding ? clean(D.grinding) : null };
     return "/* geometry dash tracker data, made with gd-editor.html. see the editor for how to update it. */\nwindow.GD = " + JSON.stringify(out, null, 2) + ";\n";
   };
   document.getElementById("dl").addEventListener("click", () => {
