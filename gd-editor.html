@@ -1,0 +1,233 @@
+<!doctype html>
+<!--
+  gd tracker editor. open this file straight from your computer (double-click it).
+  it reads data/gd.js, lets you edit everything, and gives you a new gd.js to download.
+  replace data/gd.js with the downloaded file and upload it to your host.
+
+  this page can't change your live site by itself (there's no server), so only someone
+  who can upload files to your hosting can update the tracker. you don't need to upload
+  this editor at all.
+-->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>gd editor · lilyreta</title>
+  <link rel="icon" href="img/pfp.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:ital,wght@0,400..800;1,400..800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>try{var t=localStorage.getItem("lr-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <style>
+    .shell { width: min(1100px, 100% - 32px); }
+    h1.name { font-size: 34px; }
+    label { display: grid; gap: 3px; font: 400 11px var(--mono); color: var(--fg-3); }
+    input, select, textarea {
+      font: 500 14px var(--sans); color: var(--fg); background: var(--bg-2);
+      border: 1px solid var(--line); border-radius: 3px; padding: 5px 7px; width: 100%; min-width: 0;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--berry); outline-offset: -1px; }
+    .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .item { border: 1px solid var(--line); border-left: 3px solid var(--berry); border-radius: 4px; padding: 10px; margin-bottom: 10px; background: var(--bg-2); }
+    .item .grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    .item input, .item select { background: var(--box); }
+    .item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font: 700 12px var(--mono); }
+    .item-head .btns { display: flex; gap: 4px; }
+    .mini { font: 700 12px var(--mono); background: var(--fg); color: var(--bg); border: 0; border-radius: 3px; padding: 3px 8px; cursor: pointer; }
+    .mini:hover { background: var(--berry); color: var(--on-berry); }
+    .mini.x:hover { background: #b8323f; color: #fff; }
+    .wide { grid-column: 1 / -1; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .hint { font: 400 12px var(--mono); color: var(--fg-3); margin: 0 0 12px; }
+    .msg { font: 400 12px var(--mono); color: var(--leaf); }
+    .toggle { display: flex; gap: 8px; align-items: center; font: 400 13px var(--mono); color: var(--fg-2); margin-bottom: 10px; }
+    .toggle input { width: auto; }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="top" style="grid-template-columns:72px 1fr">
+    <div class="pfp" style="width:72px;height:72px"><img src="img/pfp.jpg" alt="" width="72" height="72"><span class="say"></span></div>
+    <div>
+      <h1 class="name">gd <span>editor</span></h1>
+      <p class="status">edits stay in this browser until you download gd.js <span class="cursor"></span></p>
+    </div>
+  </header>
+
+  <main style="margin-top:34px">
+    <section class="box">
+      <h2 class="tab sky">player</h2>
+      <div class="grid">
+        <label>username<input data-k="username"></label>
+        <label>stars<input data-k="stats.stars"></label>
+        <label>moons<input data-k="stats.moons"></label>
+        <label>demons<input data-k="stats.demons"></label>
+        <label>user coins<input data-k="stats.userCoins"></label>
+        <label>secret coins<input data-k="stats.secretCoins"></label>
+      </div>
+    </section>
+
+    <section class="box">
+      <h2 class="tab leaf">current grind</h2>
+      <label class="toggle"><input type="checkbox" id="hasGrind"> i'm grinding something</label>
+      <div id="grind"></div>
+    </section>
+
+    <section class="box">
+      <h2 class="tab">completions <small>hardest first</small></h2>
+      <p class="hint">put your hardest at the top. #1 is shown as your hardest, #1–5 as your top 5.</p>
+      <div id="comps"></div>
+      <button class="chip" data-add="completions">+ add completion</button>
+    </section>
+
+    <section class="box">
+      <h2 class="tab sky">progress on other levels</h2>
+      <div id="prog"></div>
+      <button class="chip" data-add="progress">+ add level</button>
+    </section>
+
+    <section class="box">
+      <h2 class="tab">save</h2>
+      <div class="actions">
+        <button class="chip" id="dl">download gd.js</button>
+        <button class="chip" id="copy">copy gd.js text</button>
+        <button class="chip" id="reset" style="box-shadow:2px 2px 0 var(--fg-3)">throw away edits, reload from data/gd.js</button>
+        <span class="msg" id="msg"></span>
+      </div>
+      <p class="hint" style="margin:14px 0 0">then replace data/gd.js with the downloaded file and upload it. "updated" is set to today automatically.</p>
+    </section>
+  </main>
+</div>
+
+<script src="data/gd.js"></script>
+<script>
+(() => {
+  const DIFFS = ["", "auto", "easy", "normal", "hard", "harder", "insane", "easy demon", "medium demon", "hard demon", "insane demon", "extreme demon"];
+  const KEY = "lr-gd-draft";
+  const fresh = () => JSON.parse(JSON.stringify(window.GD || { username: "flvtter", stats: {}, completions: [], grinding: null, progress: [] }));
+  let D;
+  try { D = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { D = fresh(); }
+  D.stats = D.stats || {}; D.completions = D.completions || []; D.progress = D.progress || [];
+
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const today = () => new Date().toISOString().slice(0, 10);
+  const msg = t => { const m = document.getElementById("msg"); m.textContent = t; setTimeout(() => m.textContent = "", 2500); };
+
+  /* simple fields */
+  document.querySelectorAll("[data-k]").forEach(inp => {
+    const path = inp.dataset.k.split(".");
+    const get = () => path.reduce((o, k) => (o || {})[k], D);
+    inp.value = get() ?? "";
+    inp.addEventListener("input", () => {
+      let o = D; path.slice(0, -1).forEach(k => o = o[k] = o[k] || {});
+      o[path.at(-1)] = inp.value; save();
+    });
+  });
+
+  const field = (label, key, val, type = "text", cls = "") => {
+    if (key === "difficulty") return `<label class="${cls}">${label}<select data-f="difficulty">${DIFFS.map(d => `<option ${d === (val || "") ? "selected" : ""}>${d}</option>`).join("")}</select></label>`;
+    return `<label class="${cls}">${label}<input type="${type}" data-f="${key}" value="${esc(Array.isArray(val) ? val.join(", ") : val)}"></label>`;
+  };
+  const levelFields = (l, kind) => [
+    field("level name", "name", l.name),
+    field("creator", "creator", l.creator),
+    field("level id", "id", l.id),
+    field("difficulty", "difficulty", l.difficulty),
+    ...(kind === "completions" ? [
+      field("date beaten", "date", l.date, "date"),
+      field("attempts", "attempts", l.attempts),
+      field("video link", "video", l.video, "url"),
+      field("note", "note", l.note, "text", "wide"),
+    ] : [
+      field("best % from 0", "best", l.best, "number"),
+      field("best runs (e.g. 0-41, 34-100)", "runs", l.runs, "text", "wide"),
+      field("attempts", "attempts", l.attempts),
+      ...(kind === "grinding" ? [field("grinding since", "since", l.since, "date"), field("note", "note", l.note, "text", "wide")] : []),
+    ]),
+  ].join("");
+
+  const bind = (el, obj) => el.querySelectorAll("[data-f]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const k = inp.dataset.f;
+      obj[k] = k === "runs" ? inp.value.split(",").map(s => s.trim().replace(/\s/g, "")).filter(Boolean) : inp.value;
+      save();
+    });
+  });
+
+  const list = (kind, mount) => {
+    const arr = D[kind];
+    mount.innerHTML = arr.length ? "" : `<p class="empty">none yet</p>`;
+    arr.forEach((l, i) => {
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = `<div class="item-head"><span>#${i + 1}${kind === "completions" && i === 0 ? " · hardest" : ""}</span>
+        <span class="btns"><button class="mini" data-a="up" title="move up">↑</button><button class="mini" data-a="down" title="move down">↓</button><button class="mini x" data-a="del" title="remove">✕</button></span></div>
+        <div class="grid">${levelFields(l, kind)}</div>`;
+      bind(div, l);
+      div.querySelector(".btns").addEventListener("click", e => {
+        const a = e.target.dataset.a; if (!a) return;
+        if (a === "del" && !confirm(`remove "${l.name || "this level"}"?`)) return;
+        if (a === "del") arr.splice(i, 1);
+        if (a === "up" && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+        if (a === "down" && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+        save(); list(kind, mount);
+      });
+      mount.append(div);
+    });
+  };
+  const comps = document.getElementById("comps"), prog = document.getElementById("prog");
+  list("completions", comps); list("progress", prog);
+  document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
+    const kind = b.dataset.add;
+    D[kind].push(kind === "completions" ? { name: "", creator: "", id: "", difficulty: "", date: today(), attempts: "", video: "", note: "" }
+                                        : { name: "", creator: "", id: "", difficulty: "", best: "", runs: [], attempts: "" });
+    save(); list(kind, kind === "completions" ? comps : prog);
+  }));
+
+  /* grinding */
+  const g = document.getElementById("grind"), has = document.getElementById("hasGrind");
+  const drawGrind = () => {
+    has.checked = !!D.grinding;
+    if (!D.grinding) { g.innerHTML = ""; return; }
+    g.innerHTML = `<div class="item"><div class="grid">${levelFields(D.grinding, "grinding")}</div>
+      <div class="actions" style="margin-top:10px"><button class="mini" id="beat">i beat it! move to completions</button></div></div>`;
+    bind(g, D.grinding);
+    g.querySelector("#beat").addEventListener("click", () => {
+      const l = D.grinding;
+      D.completions.unshift({ name: l.name, creator: l.creator, id: l.id, difficulty: l.difficulty, date: today(), attempts: l.attempts, video: "", note: l.note || "" });
+      D.grinding = null; save(); drawGrind(); list("completions", comps);
+      msg("moved to the top of completions, reorder it if it's not your hardest");
+    });
+  };
+  has.addEventListener("change", () => {
+    D.grinding = has.checked ? { name: "", creator: "", id: "", difficulty: "", best: "", runs: [], attempts: "", since: today(), note: "" } : null;
+    save(); drawGrind();
+  });
+  drawGrind();
+
+  /* output */
+  const output = () => {
+    D.updated = today();
+    const clean = l => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== "" && !(Array.isArray(v) && !v.length)));
+    const out = { ...D, completions: D.completions.map(clean), progress: D.progress.map(clean), grinding: D.grinding ? clean(D.grinding) : null };
+    return "/* geometry dash tracker data, made with gd-editor.html. see the editor for how to update it. */\nwindow.GD = " + JSON.stringify(out, null, 2) + ";\n";
+  };
+  document.getElementById("dl").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([output()], { type: "text/javascript" }));
+    a.download = "gd.js"; a.click(); URL.revokeObjectURL(a.href);
+    save(); msg("downloaded! now replace data/gd.js with it");
+  });
+  document.getElementById("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(output()); msg("copied"); } catch (e) { msg("couldn't copy, use download instead"); }
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    if (!confirm("throw away your edits here and reload from data/gd.js?")) return;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
