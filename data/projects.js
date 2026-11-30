@@ -5,9 +5,8 @@
   button: optional path to an 88x31 image for that site, e.g. "img/buttons/mysite.png"
 
   example:
-    { kind: "site", name: "my mini site", url: "https://example.com", note: "what it is", button: "" },
-    { kind: "project", name: "some project", url: "https://github.com/lilyreta/thing", note: "", tags: ["js"] },
+    { kind: "project", name: "some project", url: "https://github.com/1i1yx/thing", note: "", tags: ["js"] },
 */
 window.PROJECTS = [
-
+  { kind: "site", name: "wynnia", url: "https://1i1yx.github.io/wynnia/", note: "tools for wynncraft", button: "" },
 ];

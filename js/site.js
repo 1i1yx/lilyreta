@@ -12,7 +12,7 @@
 
   /* theme (dark by default) */
   const themeBtn = $("#themeBtn");
-  const paintTheme = () => { if (themeBtn) themeBtn.textContent = root.dataset.theme === "light" ? "theme: light" : "theme: dark"; };
+  const paintTheme = () => { if (themeBtn) themeBtn.textContent = root.dataset.theme === "light" ? "☀ light" : "☾ dark"; };
   themeBtn?.addEventListener("click", () => {
     root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
     store.set("lr-theme", root.dataset.theme);
@@ -23,7 +23,7 @@
   /* pfp boop */
   const pfp = $(".pfp");
   if (pfp) {
-    const lines = ["hi!", "hello :)", "boop", "that's my hat", "( ˘ ³˘)", "hiii"];
+    const lines = ["hi!", "hello :)", "boop", "that's my hat", "hiii"];
     let n = 0, t;
     pfp.addEventListener("click", () => {
       pfp.querySelector(".say").textContent = lines[n++ % lines.length];
@@ -34,12 +34,12 @@
 
   /* discord: copy username */
   document.querySelectorAll("[data-copy]").forEach(btn => {
+    const label = btn.textContent;
     btn.addEventListener("click", async () => {
-      const old = btn.innerHTML;
-      try { await navigator.clipboard.writeText(btn.dataset.copy); btn.lastElementChild.textContent = "copied!"; }
-      catch (e) { btn.lastElementChild.textContent = btn.dataset.copy; }
+      try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = "copied!"; }
+      catch (e) { btn.textContent = btn.dataset.copy; }
       btn.classList.add("ok");
-      setTimeout(() => { btn.innerHTML = old; btn.classList.remove("ok"); }, 1400);
+      setTimeout(() => { btn.textContent = label; btn.classList.remove("ok"); }, 1400);
     });
   });
 
@@ -67,9 +67,10 @@
     el.innerHTML = list.map(p => `
       <div class="site">
         ${p.button ? `<img src="${esc(url(p.button))}" alt="" width="88" height="31">` : ""}
-        ${p.url ? `<a href="${esc(url(p.url))}">${esc(p.name)}</a>` : `<b>${esc(p.name)}</b>`}
+        <div class="t">${p.url ? `<a href="${esc(url(p.url))}">${esc(p.name)}</a>` : esc(p.name)}</div>
         ${p.note ? `<p>${esc(p.note)}</p>` : ""}
         ${p.tags && p.tags.length ? `<div class="tags">${p.tags.map(esc).join(" · ")}</div>` : ""}
+        ${p.url ? `<div class="url">${esc(p.url.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</div>` : ""}
       </div>`).join("");
   });
 
@@ -82,53 +83,4 @@
     for (let i = btns.length; i < slots; i++) html += `<span class="slot">88x31</span>`;
     el.innerHTML = html;
   });
-
-  /* cursor sparkles: little pixel crumbs that fall off the pointer */
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fine = matchMedia("(pointer: fine)").matches;
-  let on = store.get("lr-sparkles") ? store.get("lr-sparkles") === "on" : (!reduce && fine);
-  const sBtn = $("#sparkBtn");
-  const paintS = () => { if (sBtn) sBtn.textContent = "sparkles: " + (on ? "on" : "off"); };
-  paintS();
-
-  const cv = document.createElement("canvas");
-  cv.id = "sparkles"; document.body.append(cv);
-  const ctx = cv.getContext("2d");
-  let parts = [], running = false, lx = 0, ly = 0;
-  const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
-  size(); addEventListener("resize", size);
-  const colours = () => {
-    const cs = getComputedStyle(root);
-    return [cs.getPropertyValue("--berry"), cs.getPropertyValue("--leaf"), cs.getPropertyValue("--fg")];
-  };
-  let pal = colours();
-  themeBtn?.addEventListener("click", () => { pal = colours(); });
-
-  const tick = () => {
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    parts = parts.filter(p => p.life > 0);
-    for (const p of parts) {
-      p.vy += .09; p.x += p.vx; p.y += p.vy; p.life -= 1;
-      ctx.globalAlpha = Math.min(1, p.life / 25);
-      ctx.fillStyle = p.c;
-      const s = p.s;
-      if (p.star) { ctx.fillRect(p.x | 0, (p.y - s) | 0, s, s * 3); ctx.fillRect((p.x - s) | 0, p.y | 0, s * 3, s); }
-      else ctx.fillRect(p.x | 0, p.y | 0, s, s);
-    }
-    if (parts.length) requestAnimationFrame(tick); else { running = false; ctx.clearRect(0, 0, cv.width, cv.height); }
-  };
-  addEventListener("mousemove", e => {
-    if (!on) return;
-    const d = Math.hypot(e.clientX - lx, e.clientY - ly);
-    if (d < 14) return;
-    lx = e.clientX; ly = e.clientY;
-    if (parts.length > 70) return;
-    parts.push({
-      x: lx, y: ly, vx: (Math.random() - .5) * 1.4, vy: -Math.random() * 1.2,
-      life: 40 + Math.random() * 25, s: 2, star: Math.random() < .3,
-      c: pal[(Math.random() * pal.length) | 0],
-    });
-    if (!running) { running = true; requestAnimationFrame(tick); }
-  });
-  sBtn?.addEventListener("click", () => { on = !on; store.set("lr-sparkles", on ? "on" : "off"); paintS(); });
 })();

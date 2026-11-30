@@ -42,6 +42,16 @@
     .msg { font: 400 12px var(--mono); color: var(--leaf); }
     .toggle { display: flex; gap: 8px; align-items: center; font: 400 13px var(--mono); color: var(--fg-2); margin-bottom: 10px; }
     .toggle input { width: auto; }
+    .box { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); padding: 18px 20px 20px; margin-bottom: 20px; }
+    .box > .tab { font: 600 18px var(--display); margin-bottom: 14px; }
+    .box > .tab small { font: 400 12px var(--mono); color: var(--fg-3); }
+    .chip { font: 700 13px var(--sans); background: var(--mauve); color: var(--on-mauve); border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+    .chip:hover { background: var(--peach); color: #2a130a; }
+    .item { border-left-color: var(--mauve) !important; border: 0 !important; background: var(--card-2) !important; }
+    .item input, .item select { background: var(--bg) !important; }
+    .msg { color: var(--peach) !important; }
+    .top { display: flex; gap: 16px; align-items: center; }
+    .pfp img { border: 3px solid var(--mauve); border-radius: 50%; width: 72px; height: 72px; object-fit: cover; }
   </style>
 </head>
 <body>
@@ -64,7 +74,10 @@
         <label>demons<input data-k="stats.demons"></label>
         <label>user coins<input data-k="stats.userCoins"></label>
         <label>secret coins<input data-k="stats.secretCoins"></label>
+        <label>most recent hard completion<input data-k="recent" list="compNames" placeholder="level name"></label>
+        <label>gddl numbers checked on<input data-k="gddlAsOf" type="date"></label>
       </div>
+      <datalist id="compNames"></datalist>
     </section>
 
     <section class="box">
@@ -74,8 +87,8 @@
     </section>
 
     <section class="box">
-      <h2 class="tab">completions <small>hardest first</small></h2>
-      <p class="hint">put your hardest at the top. #1 is shown as your hardest, #1–5 as your top 5.</p>
+      <h2 class="tab">completions</h2>
+      <p class="hint">the site ranks these by gddl rating by itself (highest = hardest, top 5 = the 5 highest). look ratings up on gdladder.com.</p>
       <div id="comps"></div>
       <button class="chip" data-add="completions">+ add completion</button>
     </section>
@@ -134,6 +147,8 @@
     field("creator", "creator", l.creator),
     field("level id", "id", l.id),
     field("difficulty", "difficulty", l.difficulty),
+    field("gddl rating (e.g. 17.85)", "gddl", l.gddl, "number"),
+    field("gddl enjoyment", "enjoyment", l.enjoyment, "number"),
     ...(kind === "completions" ? [
       field("date beaten", "date", l.date, "date"),
       field("attempts", "attempts", l.attempts),
@@ -161,7 +176,7 @@
     arr.forEach((l, i) => {
       const div = document.createElement("div");
       div.className = "item";
-      div.innerHTML = `<div class="item-head"><span>#${i + 1}${kind === "completions" && i === 0 ? " · hardest" : ""}</span>
+      div.innerHTML = `<div class="item-head"><span>#${i + 1}${l.name ? " · " + esc(l.name) : ""}</span>
         <span class="btns"><button class="mini" data-a="up" title="move up">↑</button><button class="mini" data-a="down" title="move down">↓</button><button class="mini x" data-a="del" title="remove">✕</button></span></div>
         <div class="grid">${levelFields(l, kind)}</div>`;
       bind(div, l);
@@ -177,7 +192,9 @@
     });
   };
   const comps = document.getElementById("comps"), prog = document.getElementById("prog");
-  list("completions", comps); list("progress", prog);
+  const names = () => { document.getElementById("compNames").innerHTML = D.completions.map(c => `<option value="${esc(c.name)}">`).join(""); };
+  list("completions", comps); list("progress", prog); names();
+  comps.addEventListener("input", names);
   document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
     const kind = b.dataset.add;
     D[kind].push(kind === "completions" ? { name: "", creator: "", id: "", difficulty: "", date: today(), attempts: "", video: "", note: "" }
@@ -195,9 +212,11 @@
     bind(g, D.grinding);
     g.querySelector("#beat").addEventListener("click", () => {
       const l = D.grinding;
-      D.completions.unshift({ name: l.name, creator: l.creator, id: l.id, difficulty: l.difficulty, date: today(), attempts: l.attempts, video: "", note: l.note || "" });
-      D.grinding = null; save(); drawGrind(); list("completions", comps);
-      msg("moved to the top of completions, reorder it if it's not your hardest");
+      D.completions.unshift({ name: l.name, creator: l.creator, id: l.id, difficulty: l.difficulty, gddl: l.gddl, enjoyment: l.enjoyment, date: today(), attempts: l.attempts, video: "", note: l.note || "" });
+      D.recent = l.name;
+      const r = document.querySelector('[data-k="recent"]'); if (r) r.value = l.name;
+      D.grinding = null; save(); drawGrind(); list("completions", comps); names();
+      msg("moved to completions and set as most recent");
     });
   };
   has.addEventListener("change", () => {
