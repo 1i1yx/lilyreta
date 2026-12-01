@@ -6,19 +6,17 @@
   const TIERS = ["auto", "easy", "normal", "hard", "harder", "insane", "easy demon", "medium demon", "hard demon", "insane demon", "extreme demon"];
   const diff = d => d ? `<span class="diff d${Math.max(0, TIERS.indexOf(String(d).toLowerCase()))}">${esc(d)}</span>` : "";
   const hue = r => ((140 - r * 5) % 360 + 360) % 360;
+  const rated = l => !isNaN(parseFloat(l.gddl));
   const tier = l => {
     const r = parseFloat(l.gddl);
-    if (isNaN(r)) return "";
+    if (isNaN(r)) return l.note ? `<span class="diff">${esc(l.note)}</span>` : "";
     const inner = `tier ${Math.round(r)} <small>${r.toFixed(2)}</small>`;
     return l.id ? `<a class="tier" style="--h:${hue(r)}" href="https://gdladder.com/level/${encodeURIComponent(l.id)}" title="gd demon ladder">${inner}</a>`
                 : `<span class="tier" style="--h:${hue(r)}">${inner}</span>`;
   };
   const by = l => l.creator ? `<span class="by">by ${esc(l.creator)}</span>` : "";
   const play = l => l.showcase ? `<button class="play" type="button" data-video="${esc(l.showcase)}" data-title="${esc(l.name)}" title="watch showcase">▶ showcase</button>` : "";
-  const tags = (l, withPlay = true) => `<span class="meta-row">${by(l)} ${diff(l.difficulty)} ${tier(l)} ${withPlay ? play(l) : ""}</span>`;
   const thumbUrl = (l, size = "small") => l.id ? `https://levelthumbs.prevter.me/thumbnail/${encodeURIComponent(l.id)}/${size}` : "";
-  const thumb = (l, cls = "thumb") => l.id
-    ? `<img class="${cls}" src="${thumbUrl(l)}" alt="${esc(l.name)} thumbnail" loading="lazy" onerror="this.remove()">` : "";
   const pct = n => Math.max(0, Math.min(100, +n || 0));
   const parseRuns = runs => (runs || []).map(r => String(r).split("-").map(Number)).filter(r => r.length === 2 && r.every(n => !isNaN(n)));
   const facts = pairs => {
@@ -29,6 +27,7 @@
 
   const bar = l => {
     const runs = parseRuns(l.runs);
+    if (!runs.length && (l.best === undefined || l.best === "")) return "";
     const hasBest = l.best !== undefined && l.best !== "" && l.best !== null;
     const best = pct(l.best);
     return `<div class="bar" role="img" aria-label="${hasBest ? "best " + best + "% from 0, " : ""}runs ${runs.map(r => r.join(" to ")).join(", ")}">
@@ -37,6 +36,28 @@
       <div class="ticks">${[0, 25, 50, 75, 100].map(t => `<i style="left:${t}%">${t}</i>`).join("")}</div>
     </div>`;
   };
+
+  /*
+    one card for every level: thumbnail behind it on the right, fading into the card.
+    size: "xl" (hardest), "lg", "md", "sm" (grids), "mini" (sidebar)
+  */
+  const card = (l, { size = "lg", label = "", tag = "", stat = null, bars = false, info = [], note = true, thumb = "small" } = {}) => `
+    <article class="lc lc-${size}">
+      ${l.id ? `<div class="lc-bg" style="background-image:url('${thumbUrl(l, thumb)}')"></div>` : ""}
+      <div class="lc-in">
+        ${label || tag ? `<div class="lc-top">${label ? `<span class="lc-label">${label}</span>` : ""}${tag}</div>` : ""}
+        <div class="lc-main">
+          <div class="lc-txt">
+            <div class="lc-name">${esc(l.name)}</div>
+            <div class="meta-row">${by(l)} ${size === "mini" ? "" : diff(l.difficulty)} ${tier(l)} ${size === "mini" ? "" : play(l)}</div>
+          </div>
+          ${stat && stat[1] ? `<div class="num"><b>${esc(stat[1])}</b><span>${stat[0]}</span></div>` : ""}
+        </div>
+        ${bars ? bar(l) : ""}
+        ${facts(info)}
+        ${note && l.note && rated(l) ? `<p class="note">${esc(l.note)}</p>` : ""}
+      </div>
+    </article>`;
 
   /* rank by gddl rating (unrated ones keep their order at the end) */
   const byRating = list => (list || []).map((c, i) => ({ ...c, _i: i })).sort((a, b) => {
@@ -47,16 +68,15 @@
     return rb - ra;
   });
   const comps = byRating(G.completions);
-  const goals = (() => {
-    const r = byRating(G.goals), rated = l => !isNaN(parseFloat(l.gddl));
-    return r.filter(rated).reverse().concat(r.filter(l => !rated(l)));
-  })();
+  const goals = (() => { const r = byRating(G.goals); return r.filter(rated).reverse().concat(r.filter(l => !rated(l))); })();
   const hardest = comps[0];
   const recent = G.recent ? comps.find(c => c.name === G.recent) : null;
   const grind = G.grinding && G.grinding.name ? G.grinding : null;
   const empty = t => `<p class="empty">${t}</p>`;
+  const recentTag = c => recent && c.name === recent.name ? `<span class="recent-tag">most recent</span>` : "";
 
   /* showcase popup */
+  let last = null;
   const modal = () => {
     let m = document.getElementById("vid");
     if (m) return m;
@@ -73,7 +93,6 @@
     addEventListener("keydown", e => { if (e.key === "Escape" && !m.hidden) close(); });
     return m;
   };
-  let last = null;
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-video]");
     if (!b) return;
@@ -87,14 +106,14 @@
     m.querySelector(".vid-x").focus();
   });
 
-  /* small version (sidebar) */
+  /* sidebar */
   const mini = document.getElementById("gd-mini");
   if (mini) {
     let h = "";
-    if (hardest) h += `<div class="mini-lvl">${thumb(hardest)}<div><span class="k">hardest</span><b>${esc(hardest.name)}</b>${tier(hardest)}</div></div>`;
-    if (grind) h += `<div class="mini-lvl">${thumb(grind)}<div><span class="k">grinding</span><b>${esc(grind.name)}</b>${tier(grind)}</div></div>${bar(grind)}`;
-    if (recent) h += `<div class="mini-lvl">${thumb(recent)}<div><span class="k">recent</span><b>${esc(recent.name)}</b>${tier(recent)}</div></div>`;
-    mini.innerHTML = h || empty("nothing tracked yet");
+    if (hardest) h += card(hardest, { size: "mini", label: "hardest" });
+    if (grind) h += card(grind, { size: "mini", label: "grinding", bars: true });
+    if (recent) h += card(recent, { size: "mini", label: "recent" });
+    mini.innerHTML = h ? `<div class="lc-stack">${h}</div>` : empty("nothing tracked yet");
   }
 
   /* full tracker page */
@@ -106,16 +125,11 @@
   const stats = Object.keys(statNames).filter(k => st[k] !== "" && st[k] != null)
     .map(k => `<div class="stat"><b>${esc(st[k])}</b><span>${statNames[k]}</span></div>`).join("");
 
-  const lvlBlock = (l, extra = "") => `
-    <div class="lvl">
-      ${thumb(l, "thumb lvl-thumb")}
-      <div class="lvl-body">
-        <div class="lvl-head"><b>${esc(l.name)}</b></div>
-        ${tags(l)}
-        ${bar(l)}
-        ${extra}
-      </div>
-    </div>`;
+  const section = (title, body, small = "") => `
+    <section class="lc-section">
+      <h2>${title}${small ? ` <small>${small}</small>` : ""}</h2>
+      ${body}
+    </section>`;
 
   page.innerHTML = `
     <section class="card">
@@ -128,78 +142,28 @@
       </div>
     </section>
 
-    ${hardest ? `
-    <section class="card hero-card">
-      ${hardest.id ? `<div class="hero-bg" style="background-image:url('${thumbUrl(hardest, "medium")}')"></div>` : ""}
-      <div class="hero-in">
-        <h2>hardest</h2>
-        <div class="hero-lvl">
-          <div>
-            <div class="big">${esc(hardest.name)}</div>
-            ${tags(hardest)}
-          </div>
-          ${hardest.attempts ? `<div class="num"><b>${esc(hardest.attempts)}</b><span>attempts</span></div>` : ""}
-        </div>
-        ${facts([["enjoyment", enj(hardest)], ["id", esc(hardest.id)], ["beaten", esc(hardest.date)]])}
-        ${hardest.note ? `<p class="note">${esc(hardest.note)}</p>` : ""}
-      </div>
-    </section>` : `<section class="card"><h2>hardest</h2>${empty("no completions yet")}</section>`}
+    ${hardest ? card(hardest, { size: "xl", label: "hardest", thumb: "medium", stat: ["attempts", hardest.attempts],
+        info: [["enjoyment", enj(hardest)], ["id", esc(hardest.id)], ["beaten", esc(hardest.date)]] })
+      : section("hardest", empty("no completions yet"))}
 
-    <section class="card">
-      <h2>current grind</h2>
-      ${grind ? lvlBlock(grind, facts([["attempts", esc(grind.attempts)], ["since", esc(grind.since)], ["enjoyment", enj(grind)]]) + (grind.note ? `<p class="note">${esc(grind.note)}</p>` : ""))
-      : empty("not grinding anything right now")}
-    </section>
+    ${section("current grind", grind ? card(grind, { bars: true, stat: ["attempts", grind.attempts],
+        info: [["since", esc(grind.since)], ["enjoyment", enj(grind)], ["id", esc(grind.id)]] })
+      : empty("not grinding anything right now"))}
 
-    ${recent ? `
-    <section class="card">
-      <h2>most recent hard completion</h2>
-      <div class="lvl">
-        ${thumb(recent, "thumb lvl-thumb")}
-        <div class="lvl-body">
-          <div class="lvl-head"><b>${esc(recent.name)}</b></div>
-          ${tags(recent)}
-          ${facts([["attempts", esc(recent.attempts)], ["enjoyment", enj(recent)], ["beaten", esc(recent.date)]])}
-        </div>
-      </div>
-    </section>` : ""}
+    ${recent ? section("most recent hard completion", card(recent, { stat: ["attempts", recent.attempts],
+        info: [["enjoyment", enj(recent)], ["id", esc(recent.id)], ["beaten", esc(recent.date)]] })) : ""}
 
-    <section class="card">
-      <h2>top 5 <small>by gddl rating</small></h2>
-      ${comps.length ? `<ol class="top5">${comps.slice(0, 5).map((c, i) => `
-        <li><span class="rk">#${i + 1}</span>${thumb(c, "thumb t5-thumb")}<span class="t5-name"><b>${esc(c.name)}</b> ${by(c)}</span><span class="meta-row">${tier(c)} ${play(c)}</span></li>`).join("")}</ol>`
-      : empty("no completions yet")}
-    </section>
+    ${section("progress", (G.progress || []).length ? `<div class="lc-list">${(G.progress || []).map(l => card(l, { size: "md", bars: true, stat: ["attempts", l.attempts],
+        info: [["enjoyment", enj(l)], ["id", esc(l.id)]] })).join("")}</div>` : empty("no progress tracked"))}
 
-    <section class="card">
-      <h2>progress</h2>
-      ${(G.progress || []).length ? (G.progress || []).map(l => lvlBlock(l, l.attempts ? facts([["attempts", esc(l.attempts)]]) : "")).join("")
-      : empty("no progress tracked")}
-    </section>
+    ${section("completions", comps.length ? `<div class="lc-list">${comps.map((c, i) => card(c, {
+        size: i < 5 ? "md" : "sm", label: `#${i + 1}${i < 5 ? " · top 5" : ""}`, tag: recentTag(c), stat: ["attempts", c.attempts],
+        info: [["enjoyment", enj(c)], ["id", esc(c.id)], ["beaten", esc(c.date)]] })).join("")}</div>` : empty("no completions yet"),
+      comps.length ? `${comps.length} · ranked by gddl rating` : "")}
 
-    <section class="card">
-      <h2>goals <small>${goals.length} · easiest first</small></h2>
-      ${goals.length ? `<div class="goals">${goals.map(l => `
-        <div class="goal">
-          <div class="goal-img">${thumb(l)}${l.showcase ? `<button class="goal-play" type="button" data-video="${esc(l.showcase)}" data-title="${esc(l.name)}" aria-label="watch ${esc(l.name)} showcase">▶</button>` : ""}</div>
-          <div class="goal-txt"><b>${esc(l.name)}</b>${by(l)}<span class="meta-row">${tier(l) || `<span class="diff">${esc(l.note || "no gddl rating")}</span>`}</span></div>
-        </div>`).join("")}</div>`
-      : empty("no goals yet")}
-    </section>
+    ${section("goals", goals.length ? `<div class="lc-grid">${goals.map(l => card(l, { size: "sm",
+        info: [["enjoyment", enj(l)], ["id", esc(l.id)]] })).join("")}</div>` : empty("no goals yet"),
+      goals.length ? `${goals.length} · easiest first` : "")}
 
-    <section class="card">
-      <h2>completions <small>${comps.length}</small></h2>
-      ${comps.length ? `<div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>#</th><th>level</th><th>difficulty</th><th>gddl</th><th>enjoyment</th><th>attempts</th><th></th></tr></thead>
-        <tbody>${comps.map((c, i) => `<tr>
-          <td class="mono">${i + 1}</td>
-          <td><b>${esc(c.name)}</b> ${by(c)}${recent && c.name === recent.name ? `<span class="recent-tag">recent</span>` : ""}</td>
-          <td>${diff(c.difficulty)}</td>
-          <td>${tier(c) || "—"}</td>
-          <td class="mono">${c.enjoyment ? (+c.enjoyment).toFixed(2) : "—"}</td>
-          <td class="mono">${esc(c.attempts || "—")}</td>
-          <td>${play(c)}</td></tr>`).join("")}</tbody></table></div>`
-      : empty("no completions yet")}
-      <p class="empty" style="margin-top:16px">${G.gddlAsOf ? `gddl ratings from <a href="https://gdladder.com">gdladder.com</a> as of ${esc(G.gddlAsOf)} · ` : ""}thumbnails from <a href="https://levelthumbs.prevter.me">level thumbnails</a></p>
-    </section>`;
+    <p class="empty credits">${G.gddlAsOf ? `gddl ratings from <a href="https://gdladder.com">gdladder.com</a> as of ${esc(G.gddlAsOf)} · ` : ""}thumbnails from <a href="https://levelthumbs.prevter.me">level thumbnails</a></p>`;
 })();

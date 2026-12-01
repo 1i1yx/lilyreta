@@ -220,9 +220,7 @@ a:focus-visible { outline: 2px dashed var(--peach); outline-offset: 2px; }
   position: relative;
   background: var(--card-2); border-radius: 11.5px;
   padding: 16px 18.5px 17.5px;
-  transition: transform .3s var(--boing);
 }
-.site:hover { transform: translateY(-3px); }
 .site img { display: block; width: 101px; height: 35.5px; image-rendering: pixelated; margin-bottom: 11.5px; }
 .site .t { font: 600 19.5px var(--display); }
 .site .t a { color: var(--fg); }
@@ -497,14 +495,20 @@ body::before {
 .fav { display: grid; align-content: start; gap: 8px; color: var(--fg); background: none; border-radius: 0; }
 .fav:hover { background: none; color: var(--fg); }
 .cover {
-  position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden;
-  background: var(--card-2); box-shadow: 0 6px 16px #0006;
-  transition: transform .35s var(--boing), box-shadow .2s;
+  position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden;
+  background: var(--card-2);
 }
-.fav:hover .cover { transform: translateY(-4px) rotate(-1.5deg); box-shadow: 0 12px 24px #0008, 0 0 0 2px var(--mauve); }
-.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter .15s linear; }
 .cover-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; font: 600 16px var(--display); color: var(--fg-2); }
-.fav-name { font: 600 15px/1.25 var(--display); }
+/* hovering the shelf: everything else goes grey, the one you point at stays in colour */
+.favs:hover .fav:not(:hover) .cover img { filter: grayscale(1) brightness(.45); }
+.fav-name {
+  font: 600 15px/1.25 var(--display); justify-self: start; padding: 0 3px; margin-left: -3px; border-radius: 3px;
+  background: linear-gradient(var(--mauve), var(--mauve)) no-repeat 0 0 / 0 100%;
+  transition: background-size .18s ease-out, color .18s;
+}
+.fav:hover .fav-name { background-size: 100% 100%; color: var(--on-mauve); }
+.fav:hover .fav-name small { color: inherit; }
 .fav-name small { font: 400 11.5px var(--mono); color: var(--fg-3); }
 
 /* ── changelog ── */
@@ -524,4 +528,85 @@ body::before {
   .favs { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .vid { padding: 10px; }
   .vid-head a { display: none; }
+}
+
+/* ── level preview cards (every level on the gd page + sidebar) ── */
+.lc-section > h2 { font: 600 20.5px/1.2 var(--display); margin: 6px 4px 14px; display: flex; gap: 10px; align-items: baseline; }
+.lc-section > h2 small { font: 400 13px var(--mono); color: var(--fg-3); }
+.lc-section > .empty { background: var(--card); border-radius: 13.5px; padding: 20px 23px; box-shadow: var(--shadow); }
+.lc-list { display: grid; gap: 14px; }
+.lc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.lc-stack { display: grid; gap: 10px; }
+
+.lc {
+  position: relative; overflow: hidden;
+  background: var(--card); border-radius: 13.5px; box-shadow: var(--shadow);
+  min-width: 0;
+}
+.lc-bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center right;
+  opacity: .6;
+}
+.lc-bg::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--card) 18%, color-mix(in srgb, var(--card) 60%, transparent) 62%, color-mix(in srgb, var(--card) 25%, transparent));
+}
+.lc-in { position: relative; padding: 20px 23px 21px; }
+.lc-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.lc-label { font: 600 17px var(--display); }
+.lc-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.lc-txt { min-width: 0; }
+.lc-name { font: 600 30px/1.08 var(--display); color: var(--fg); overflow-wrap: anywhere; margin-bottom: 9px; text-shadow: 0 1px 10px #0006; }
+.lc .num { text-align: right; }
+.lc .num b { display: block; font: 600 34px/1 var(--display); color: var(--fg); text-shadow: 0 2px 12px #0009; }
+.lc .num span { font: 400 12.5px var(--mono); color: var(--fg-2); }
+.lc .facts { margin-top: 14px; }
+.lc .facts dt { color: var(--fg-2); }
+.lc .bar { margin: 16px 0 26px; }
+.lc .bar .lane { background: color-mix(in srgb, var(--bg-2) 85%, transparent); }
+.lc .by { color: var(--fg-2); }
+.lc .play { background: color-mix(in srgb, var(--card-2) 85%, transparent); }
+.lc .diff { background: color-mix(in srgb, var(--card-2) 85%, transparent); }
+.lc .note { color: var(--fg-2); }
+
+/* sizes */
+.lc-xl .lc-in { padding: 24px 26px 25px; }
+.lc-xl .lc-label { font-size: 20.5px; margin-bottom: 4px; }
+.lc-xl .lc-name { font-size: clamp(32px, 5.4vw, 46px); color: var(--peach); }
+.lc-xl .num b { font-size: 46px; }
+
+.lc-md .lc-name { font-size: 26px; }
+.lc-md .num b { font-size: 30px; }
+.lc-md .lc-label, .lc-sm .lc-label { font: 500 13px var(--mono); color: var(--fg-2); }
+.lc-md .lc-label { color: var(--peach); }
+
+.lc-sm .lc-in { padding: 16px 18px 17px; }
+.lc-sm .lc-name { font-size: 21px; margin-bottom: 7px; }
+.lc-sm .num b { font-size: 24px; }
+.lc-sm .facts { margin-top: 10px; gap: 4px 16px; }
+.lc-grid .lc-bg::after { background: linear-gradient(90deg, var(--card) 10%, color-mix(in srgb, var(--card) 55%, transparent) 70%, color-mix(in srgb, var(--card) 30%, transparent)); }
+
+.lc-mini { border-radius: 10px; box-shadow: none; background: var(--card-2); }
+.lc-mini .lc-bg { opacity: .5; }
+.lc-mini .lc-bg::after { background: linear-gradient(90deg, var(--card-2) 25%, color-mix(in srgb, var(--card-2) 40%, transparent)); }
+.lc-mini .lc-in { padding: 11px 13px 12px; }
+.lc-mini .lc-top { margin-bottom: 2px; }
+.lc-mini .lc-label { font: 400 12px var(--mono); color: var(--fg-2); }
+.lc-mini .lc-name { font-size: 17.5px; margin-bottom: 5px; }
+.lc-mini .meta-row { gap: 6px; }
+.lc-mini .by { font-size: 12px; }
+.lc-mini .bar { margin: 10px 0 20px; }
+.lc-mini .bar .lane.runs { height: 15px; }
+
+.credits { margin: 2px 4px 0; }
+
+@media (max-width: 640px) {
+  .lc-in, .lc-xl .lc-in { padding: 16px 16px 17px; }
+  .lc-main { grid-template-columns: 1fr; gap: 8px; }
+  .lc .num { text-align: left; display: flex; gap: 8px; align-items: baseline; }
+  .lc .num b, .lc-xl .num b { font-size: 26px; }
+  .lc-name, .lc-md .lc-name { font-size: 23px; }
+  .lc-bg::after, .lc-grid .lc-bg::after { background: linear-gradient(90deg, var(--card) 5%, color-mix(in srgb, var(--card) 60%, transparent)); }
+  .lc-grid { grid-template-columns: 1fr; }
 }
